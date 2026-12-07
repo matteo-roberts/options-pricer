@@ -1,0 +1,45 @@
+# Option Pricer
+
+Prices European call and put options using the Black-Scholes formula, tested against independently computed values.
+
+## Black-Scholes
+
+`black_scholes.py` prices European call and put options. The model assumes:
+
+1. Asset prices follow a log-normal random walk
+2. The risk-free interest rate $r$ and volatility $\sigma$ are constant
+3. There are no transaction costs associated with hedging
+4. The underlying asset pays no dividends during the life of the option
+5. There are no arbitrage opportunities
+6. The underlying asset can be traded continuously
+7. Short selling is permitted and assets are divisible
+
+Here $S$ is the current asset price, $K$ the strike price, $T$ the time to expiry in years, $r$ the risk-free rate, $\sigma$ the volatility, and $N$ the standard normal cumulative distribution function.
+
+The call and put prices are:
+
+$$
+C = S\,N(d_1) - K e^{-rT} N(d_2)
+$$
+
+$$
+P = K e^{-rT} N(-d_2) - S\,N(-d_1)
+$$
+
+where
+
+$$
+d_1 = \frac{\ln(S/K) + \left(r + \tfrac{1}{2}\sigma^2\right)T}{\sigma\sqrt{T}},
+\qquad
+d_2 = d_1 - \sigma\sqrt{T}
+$$
+
+$$
+N(x) = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^{x} e^{-s^2/2}\, ds
+$$
+
+$N(d_1)$ is the call's delta: how much its price changes per unit change in $S$. $N(d_2)$ is the risk-neutral probability that the call finishes in the money.
+
+## Testing
+
+I tested the functions on 9 cases: at, in and out of the money, short expiry, high volatility, a zero interest rate, a textbook example, and 
