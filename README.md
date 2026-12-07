@@ -42,4 +42,29 @@ $N(d_1)$ is the call's delta: how much its price changes per unit change in $S$.
 
 ## Testing
 
-I tested the functions on 9 cases: at, in and out of the money, short expiry, high volatility, a zero interest rate, a textbook example, and 
+I tested the functions on 9 cases: at, in and out of the money, short expiry, high volatility, a zero interest rate, a textbook example, and edge cases with near-zero volatility and near-zero time to expiry. Results match independently computed values to within $10^{-4}$ using `np.allclose`.
+
+I also check put-call parity, which must hold exactly:
+
+$$
+C - P = S - K e^{-rT}
+$$
+
+It holds to within $10^{-10}$ for every case. The functions accept numpy arrays, so many options can be priced in one call.
+
+Not yet supported: $\sigma = 0$ or $T = 0$, which divide by zero.
+
+## How to run
+
+```
+pip install -r requirements.txt
+python black_scholes.py
+```
+
+The tests run automatically. No output means every test passed.
+
+## Next steps
+
+- The Greeks (delta, gamma, vega, theta), with plots
+- A Monte Carlo price that converges to the formula
+- Implied volatility from real SPY option prices
