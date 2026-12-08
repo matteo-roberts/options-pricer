@@ -63,8 +63,41 @@ python black_scholes.py
 
 The tests run automatically. No output means every test passed.
 
-## Next steps
 
-- The Greeks (delta, gamma, vega, theta), with plots
+## The Greeks (delta, gamma, vega, theta), 
+
+1. Delta: Change in option price per unit change in the underlying price S
+
+$$
+\Delta = \frac{\partial V}{\partial S}
+$$
+
+2. Gamma: Change in delta per unit change in S (the same for calls and puts)
+
+$$
+\Gelta = \frac{\partial^2 V}{\partial S^2}
+$$
+
+3. Vega: Change in option price per unit change in sigma, i.e. per 100 vol points (divide by 100 for per vol point). The same for calls and puts.
+
+$$
+\nu = \frac{\partial V}{\partial \sigma}
+$$
+
+4. Theta: Change in option price per year of calendar time passing, i.e. as T decreases (divide by 365 for per calendar day)
+
+$$
+\Theta = \frac{\partial V}{\partial t}
+$$
+
+5. Rho: Change in option price per unit change in r, i.e. per 100 percentage points (divide by 100 for per percentage point).
+
+$$
+\rho = \frac{\partial V}{\partial r}
+$$
+
+## Next steps
+- Test finite differences for greeks + put-call parity 
+- Create greek plots
 - A Monte Carlo price that converges to the formula
 - Implied volatility from real SPY option prices

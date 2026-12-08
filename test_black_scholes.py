@@ -1,0 +1,49 @@
+import numpy as np
+from black_scholes import d_1, d_2, bs_price_call, bs_price_put, delta_call, delta_put, gamma, vega, theta_call, theta_put, rho_call, rho_put
+
+S     = np.array([100, 100, 100, 100,  100, 100, 42,  100,    100   ])
+K     = np.array([100, 110,  90, 100,  100, 100, 40,  100,    100   ])
+T     = np.array([1,   1,     1, 0.25, 1,   1,   0.5, 1,      0.0001])
+r     = np.array([0.05, 0.05, 0.05, 0.05, 0.05, 0.0, 0.10, 0.05, 0.05])
+sigma = np.array([0.2,  0.2,  0.2,  0.2,  0.4,  0.2, 0.2,  0.0001, 0.2])
+
+# Expected outputs, to 4 decimal places
+d1_expected   = np.array([0.35, -0.1266, 0.8768, 0.175, 0.325, 0.1, 0.7693, 500.0, 0.0035])
+d2_expected   = np.array([0.15, -0.3266, 0.6768, 0.075, -0.075, -0.1, 0.6278, 500.0, 0.0015])
+call_expected = np.array([10.4506, 6.0401, 16.6994, 4.615, 18.023, 7.9656, 4.7594, 4.8771, 0.08])
+put_expected  = np.array([5.5735, 10.6753, 2.3101, 3.3728, 13.1459, 7.9656, 0.8086, 0.0, 0.0795])
+delta_call_expected = np.array([0.636831, 0.449648, 0.809703, 0.56946, 0.627409, 0.539828, 0.779131, 1.0, 0.501396])
+delta_put_expected  = np.array([-0.363169, -0.550352, -0.190297, -0.43054, -0.372591, -0.460172, -0.220869, 0.0, -0.498604])
+gamma_expected      = np.array([0.018762, 0.019788, 0.0135813, 0.039288, 0.0094605, 0.0198476, 0.0499627, 0.0, 1.9947])
+vega_expected       = np.array([37.524, 39.576, 27.1626, 19.644, 37.842, 39.6953, 8.81342, 0.0, 0.39894])
+theta_call_expected = np.array([-6.41403, -5.90384, -5.9298, -10.4742, -9.8043, -3.96953, -4.55909, -4.75615, -401.443])
+theta_put_expected  = np.array([-1.65788, -0.672078, -1.64927, -5.53626, -5.04815, -3.96953, -0.754174, 0.0, -396.443])
+rho_call_expected   = np.array([53.2325, 38.9247, 64.2709, 13.0828, 44.718, 46.0172, 13.982, 95.1229, 0.00500596])
+rho_put_expected    = np.array([-41.8905, -65.7105, -21.3398, -11.6067, -50.4049, -53.9828, -5.04254, 0.0, -0.00499399])    
+
+#Testing b-s formula
+def test_d1_d2():
+    np.testing.assert_allclose(d_1(S, K, T, r, sigma), d1_expected, atol=1e-4)
+    np.testing.assert_allclose(d_2(S, K, T, r, sigma), d2_expected, atol=1e-4)    
+    
+def test_prices():
+    np.testing.assert_allclose(bs_price_call(S, K, T, r, sigma), call_expected, atol=1e-4)
+    np.testing.assert_allclose(bs_price_put(S, K, T, r, sigma), put_expected, atol=1e-4)
+      
+def test_put_call_parity():
+    #put-call  parity (C − P = S − K·e^(−rT)) tester
+    lhs = bs_price_call(S, K, T, r, sigma) - bs_price_put(S, K, T, r, sigma)
+    rhs = S - K*np.exp(-r*T) 
+    np.testing.assert_allclose(lhs, rhs, atol=1e-10)
+
+def test_greeks_reference():
+    #Testing Greeks
+    np.testing.assert_allclose(delta_call(S, K, T, r, sigma), delta_call_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(delta_put(S, K, T, r, sigma), delta_put_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(gamma(S, K, T, r, sigma), gamma_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(vega(S, K, T, r, sigma), vega_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(theta_call(S, K, T, r, sigma), theta_call_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(theta_put(S, K, T, r, sigma), theta_put_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(rho_call(S, K, T, r, sigma), rho_call_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(rho_put(S, K, T, r, sigma), rho_put_expected, atol=1e-4, rtol=1e-5)
+
