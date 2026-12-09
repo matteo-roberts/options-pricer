@@ -47,3 +47,16 @@ def test_greeks_reference():
     np.testing.assert_allclose(rho_call(S, K, T, r, sigma), rho_call_expected, atol=1e-4, rtol=1e-5)
     np.testing.assert_allclose(rho_put(S, K, T, r, sigma), rho_put_expected, atol=1e-4, rtol=1e-5)
 
+def test_delta_finite_difference():
+    #delta is rate of change of option price compared to stock price dV/dS
+    h = 1e-4*S
+    V_down_call = bs_price_call(S-h, K, T, r, sigma)
+    V_up_call = bs_price_call(S+h, K, T, r, sigma)
+    V_down_put = bs_price_put(S-h, K, T, r, sigma) 
+    V_up_put = bs_price_put(S+h, K, T, r, sigma)
+    finite_delta_call = (V_up_call-V_down_call)/(2*h)
+    finite_delta_put = (V_up_put-V_down_put)/(2*h)
+    np.testing.assert_allclose(finite_delta_call, delta_call(S, K, T, r, sigma),atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(finite_delta_put, delta_put(S, K, T, r, sigma),atol=1e-4, rtol=1e-5)
+    print(np.max(np.abs(finite_delta_call-delta_call(S, K, T, r, sigma))))
+    print(np.max(np.abs(finite_delta_put-delta_put(S, K, T, r, sigma))))
