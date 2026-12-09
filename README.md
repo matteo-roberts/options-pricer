@@ -75,7 +75,7 @@ $$
 2. Gamma: Change in delta per unit change in S (the same for calls and puts)
 
 $$
-\Gelta = \frac{\partial^2 V}{\partial S^2}
+\Gamma = \frac{\partial^2 V}{\partial S^2}
 $$
 
 3. Vega: Change in option price per unit change in sigma, i.e. per 100 vol points (divide by 100 for per vol point). The same for calls and puts.
