@@ -54,7 +54,7 @@ The Greeks measure how an option's price responds to changes in its inputs. All 
 
 $N'$ is the standard normal probability density function.
 
-![Gamma against asset price for five expiries](images/Gamma vs asset price.png)
+![Gamma against asset price for five expiries](images/Gamma_vs_asset_price.png)
 
 Gamma peaks near the strike, and the peak becomes much taller and narrower as expiry approaches, so at-the-money options close to expiry need very frequent rehedging. Charts and explanations for every Greek are in [`01_greeks.ipynb`](01_greeks.ipynb).
 
