@@ -6,8 +6,9 @@ K     = np.array([100, 110,  90, 100,  100, 100, 40,  100,    100   ])
 T     = np.array([1,   1,     1, 0.25, 1,   1,   0.5, 1,      0.0001])
 r     = np.array([0.05, 0.05, 0.05, 0.05, 0.05, 0.0, 0.10, 0.05, 0.05])
 sigma = np.array([0.2,  0.2,  0.2,  0.2,  0.4,  0.2, 0.2,  0.0001, 0.2])
+args = (S, K, T, r, sigma)
 
-# Expected outputs, to 4 decimal places
+# Expected outputs
 d1_expected   = np.array([0.35, -0.1266, 0.8768, 0.175, 0.325, 0.1, 0.7693, 500.0, 0.0035])
 d2_expected   = np.array([0.15, -0.3266, 0.6768, 0.075, -0.075, -0.1, 0.6278, 500.0, 0.0015])
 call_expected = np.array([10.4506, 6.0401, 16.6994, 4.615, 18.023, 7.9656, 4.7594, 4.8771, 0.08])
@@ -23,40 +24,114 @@ rho_put_expected    = np.array([-41.8905, -65.7105, -21.3398, -11.6067, -50.4049
 
 #Testing b-s formula
 def test_d1_d2():
-    np.testing.assert_allclose(d_1(S, K, T, r, sigma), d1_expected, atol=1e-4)
-    np.testing.assert_allclose(d_2(S, K, T, r, sigma), d2_expected, atol=1e-4)    
+    np.testing.assert_allclose(d_1(*args), d1_expected, atol=1e-4)
+    np.testing.assert_allclose(d_2(*args), d2_expected, atol=1e-4)    
     
 def test_prices():
-    np.testing.assert_allclose(bs_price_call(S, K, T, r, sigma), call_expected, atol=1e-4)
-    np.testing.assert_allclose(bs_price_put(S, K, T, r, sigma), put_expected, atol=1e-4)
+    np.testing.assert_allclose(bs_price_call(*args), call_expected, atol=1e-4)
+    np.testing.assert_allclose(bs_price_put(*args), put_expected, atol=1e-4)
       
 def test_put_call_parity():
     #put-call  parity (C − P = S − K·e^(−rT)) tester
-    lhs = bs_price_call(S, K, T, r, sigma) - bs_price_put(S, K, T, r, sigma)
+    lhs = bs_price_call(*args) - bs_price_put(*args)
     rhs = S - K*np.exp(-r*T) 
     np.testing.assert_allclose(lhs, rhs, atol=1e-10)
 
 def test_greeks_reference():
     #Testing Greeks
-    np.testing.assert_allclose(delta_call(S, K, T, r, sigma), delta_call_expected, atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(delta_put(S, K, T, r, sigma), delta_put_expected, atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(gamma(S, K, T, r, sigma), gamma_expected, atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(vega(S, K, T, r, sigma), vega_expected, atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(theta_call(S, K, T, r, sigma), theta_call_expected, atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(theta_put(S, K, T, r, sigma), theta_put_expected, atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(rho_call(S, K, T, r, sigma), rho_call_expected, atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(rho_put(S, K, T, r, sigma), rho_put_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(delta_call(*args), delta_call_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(delta_put(*args), delta_put_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(gamma(*args), gamma_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(vega(*args), vega_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(theta_call(*args), theta_call_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(theta_put(*args), theta_put_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(rho_call(*args), rho_call_expected, atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(rho_put(*args), rho_put_expected, atol=1e-4, rtol=1e-5)
 
 def test_delta_finite_difference():
-    #delta is rate of change of option price compared to stock price dV/dS
+    #delta is rate of change of option price compared to stock price ∂V/∂S
     h = 1e-4*S
     V_down_call = bs_price_call(S-h, K, T, r, sigma)
     V_up_call = bs_price_call(S+h, K, T, r, sigma)
     V_down_put = bs_price_put(S-h, K, T, r, sigma) 
     V_up_put = bs_price_put(S+h, K, T, r, sigma)
+    #Take derivative
     finite_delta_call = (V_up_call-V_down_call)/(2*h)
     finite_delta_put = (V_up_put-V_down_put)/(2*h)
-    np.testing.assert_allclose(finite_delta_call, delta_call(S, K, T, r, sigma),atol=1e-4, rtol=1e-5)
-    np.testing.assert_allclose(finite_delta_put, delta_put(S, K, T, r, sigma),atol=1e-4, rtol=1e-5)
-    print(np.max(np.abs(finite_delta_call-delta_call(S, K, T, r, sigma))))
-    print(np.max(np.abs(finite_delta_put-delta_put(S, K, T, r, sigma))))
+    #Testing
+    np.testing.assert_allclose(finite_delta_call, delta_call(*args),atol=1e-5)
+    np.testing.assert_allclose(finite_delta_put, delta_put(*args),atol=1e-5)
+
+def test_gamma_finite_difference():
+    #gamma is second derivative of option price compared to stock price ∂^2V/∂S^2
+    h = 1e-4*S*sigma*np.sqrt(T)
+    #generating call data
+    V_down_call = bs_price_call(S-h, K, T, r, sigma)
+    V_up_call = bs_price_call(S+h, K, T, r, sigma)
+    V_call = bs_price_call(*args)
+    #generating put data
+    V_down_put = bs_price_put(S-h, K, T, r, sigma)
+    V_up_put = bs_price_put(S+h, K, T, r, sigma)
+    V_put = bs_price_put(*args)
+    #central second difference: (V₊ − 2V + V₋)/h²
+    finite_gamma_call = (V_up_call-2*V_call+V_down_call)/(h**2)
+    finite_gamma_put = (V_up_put-2*V_put+V_down_put)/(h**2)
+    #Testing
+    np.testing.assert_allclose(finite_gamma_call, gamma(*args),atol=1e-4, rtol=1e-5)
+    np.testing.assert_allclose(finite_gamma_put, gamma(*args),atol=1e-4, rtol=1e-5)
+
+def test_vega_finite_difference():
+    #vega is rate of change of option price compared to volatility ∂V/∂σ
+    h = 1e-4*sigma
+    V_down_call = bs_price_call(S, K, T, r, sigma-h)
+    V_up_call = bs_price_call(S, K, T, r, sigma+h)
+    V_down_put = bs_price_put(S, K, T, r, sigma-h) 
+    V_up_put = bs_price_put(S, K, T, r, sigma+h)
+    #Take derivative
+    finite_vega_call = (V_up_call-V_down_call)/(2*h)
+    finite_vega_put = (V_up_put-V_down_put)/(2*h)
+    #Testing
+    np.testing.assert_allclose(finite_vega_call, vega(*args),atol=1e-6)
+    np.testing.assert_allclose(finite_vega_put, vega(*args),atol=1e-6)
+    
+def test_theta_finite_difference():
+    #theta is rate of change of option price compared to time Θ=-∂V/∂T
+    h = 1e-4*T
+    V_down_call = bs_price_call(S, K, T-h, r, sigma)
+    V_up_call = bs_price_call(S, K, T+h, r, sigma)
+    V_down_put = bs_price_put(S, K, T-h, r, sigma) 
+    V_up_put = bs_price_put(S, K, T+h, r, sigma)
+    #Take derivative
+    finite_theta_call = -(V_up_call-V_down_call)/(2*h)
+    finite_theta_put = -(V_up_put-V_down_put)/(2*h)
+    #Testing
+    np.testing.assert_allclose(finite_theta_call, theta_call(*args),atol=1e-5)
+    np.testing.assert_allclose(finite_theta_put, theta_put(*args),atol=1e-5)
+    
+def test_rho_finite_difference():
+    #rho is rate of change of option price compared to risk free rate ρ=∂V/∂r
+    h = 1e-6
+    V_down_call = bs_price_call(S, K, T, r-h, sigma)
+    V_up_call = bs_price_call(S, K, T, r+h, sigma)
+    V_down_put = bs_price_put(S, K, T, r-h, sigma) 
+    V_up_put = bs_price_put(S, K, T, r+h, sigma)
+    #Take derivative
+    finite_rho_call = (V_up_call-V_down_call)/(2*h)
+    finite_rho_put = (V_up_put-V_down_put)/(2*h)
+    #Testing
+    np.testing.assert_allclose(finite_rho_call, rho_call(*args),atol=1e-6)
+    np.testing.assert_allclose(finite_rho_put, rho_put(*args),atol=1e-6)
+
+def test_greeks_parity():
+    #delta parity
+    d_lhs = delta_call(*args) - delta_put(*args)
+    d_rhs = 1 
+    np.testing.assert_allclose(d_lhs, d_rhs, atol=1e-10)
+    #theta parity
+    t_lhs = theta_call(*args) - theta_put(*args)
+    t_rhs = -r*K*np.exp(-r*T) 
+    np.testing.assert_allclose(t_lhs, t_rhs, atol=1e-10)
+    #rho parity
+    r_lhs = rho_call(*args) - rho_put(*args)
+    r_rhs = T*K*np.exp(-r*T) 
+    np.testing.assert_allclose(r_lhs, r_rhs, atol=1e-10)

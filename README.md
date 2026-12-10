@@ -40,64 +40,46 @@ $$
 
 $N(d_1)$ is the call's delta: how much its price changes per unit change in $S$. $N(d_2)$ is the risk-neutral probability that the call finishes in the money.
 
+## The Greeks
+
+The Greeks measure how an option's price responds to changes in its inputs. All are computed analytically in `black_scholes.py`, in raw units (theta per year, vega per unit $\sigma$, rho per unit $r$).
+
+| Greek | Definition | Call | Put |
+|---|---|---|---|
+| Delta | $\partial V / \partial S$ | $N(d_1)$ | $N(d_1) - 1$ |
+| Gamma | $\partial^2 V / \partial S^2$ | $\dfrac{N'(d_1)}{S\sigma\sqrt{T}}$ | same as call |
+| Vega | $\partial V / \partial \sigma$ | $S N'(d_1)\sqrt{T}$ | same as call |
+| Theta | $-\partial V / \partial T$ | $-\dfrac{S N'(d_1)\sigma}{2\sqrt{T}} - rKe^{-rT}N(d_2)$ | $-\dfrac{S N'(d_1)\sigma}{2\sqrt{T}} + rKe^{-rT}N(-d_2)$ |
+| Rho | $\partial V / \partial r$ | $KTe^{-rT}N(d_2)$ | $-KTe^{-rT}N(-d_2)$ |
+
+$N'$ is the standard normal probability density function.
+
+![Gamma against asset price for five expiries](images/Gamma_vs_asset_price.png)
+
+Gamma peaks near the strike, and the peak becomes much taller and narrower as expiry approaches, so at-the-money options close to expiry need very frequent rehedging. Charts and explanations for every Greek are in [`01_greeks.ipynb`](01_greeks.ipynb).
+
 ## Testing
 
-I tested the functions on 9 cases: at, in and out of the money, short expiry, high volatility, a zero interest rate, a textbook example, and edge cases with near-zero volatility and near-zero time to expiry. Results match independently computed values to within $10^{-4}$ using `np.allclose`.
+Tests are in `test_black_scholes.py` and run with pytest. They use 9 cases: at, in and out of the money, short expiry, high volatility, a zero interest rate, a textbook example, and edge cases with near-zero volatility and near-zero time to expiry.
 
-I also check put-call parity, which must hold exactly:
-
-$$
-C - P = S - K e^{-rT}
-$$
-
-It holds to within $10^{-10}$ for every case. The functions accept numpy arrays, so many options can be priced in one call.
+- **Reference values:** prices, $d_1$, $d_2$ and all Greeks match independently computed values.
+- **Put-call parity:** $C - P = S - Ke^{-rT}$ holds to within $10^{-10}$.
+- **Finite differences:** each analytic Greek matches a central finite-difference estimate from the price functions, with step sizes scaled to each input.
+- **Greek parity:** differentiating put-call parity gives $\Delta_C - \Delta_P = 1$, $\Theta_C - \Theta_P = -rKe^{-rT}$ and $\rho_C - \rho_P = KTe^{-rT}$, all verified to within $10^{-10}$.
 
 Not yet supported: $\sigma = 0$ or $T = 0$, which divide by zero.
 
 ## How to run
 
 ```
+python -m venv .venv
+.venv\Scripts\activate        # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-python black_scholes.py
+python -m pytest
 ```
 
-The tests run automatically. No output means every test passed.
-
-
-## The Greeks (delta, gamma, vega, theta), 
-
-1. Delta: Change in option price per unit change in the underlying price S
-
-$$
-\Delta = \frac{\partial V}{\partial S}
-$$
-
-2. Gamma: Change in delta per unit change in S (the same for calls and puts)
-
-$$
-\Gamma = \frac{\partial^2 V}{\partial S^2}
-$$
-
-3. Vega: Change in option price per unit change in sigma, i.e. per 100 vol points (divide by 100 for per vol point). The same for calls and puts.
-
-$$
-\nu = \frac{\partial V}{\partial \sigma}
-$$
-
-4. Theta: Change in option price per year of calendar time passing, i.e. as T decreases (divide by 365 for per calendar day)
-
-$$
-\Theta = \frac{\partial V}{\partial t}
-$$
-
-5. Rho: Change in option price per unit change in r, i.e. per 100 percentage points (divide by 100 for per percentage point).
-
-$$
-\rho = \frac{\partial V}{\partial r}
-$$
+Open `01_greeks.ipynb` with the `.venv` kernel to reproduce the charts.
 
 ## Next steps
-- Test finite differences for greeks + put-call parity 
-- Create greek plots
 - A Monte Carlo price that converges to the formula
 - Implied volatility from real SPY option prices
