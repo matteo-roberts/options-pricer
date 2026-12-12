@@ -1,5 +1,5 @@
 import numpy as np
-from black_scholes import d_1, d_2, bs_price_call, bs_price_put, delta_call, delta_put, gamma, vega, theta_call, theta_put, rho_call, rho_put
+from black_scholes import d_1, d_2, bs_price_call, bs_price_put, delta_call, delta_put, gamma, vega, theta_call, theta_put, rho_call, rho_put, mc_price_call_se, mc_price_put_se
 
 S     = np.array([100, 100, 100, 100,  100, 100, 42,  100,    100   ])
 K     = np.array([100, 110,  90, 100,  100, 100, 40,  100,    100   ])
@@ -133,5 +133,21 @@ def test_greeks_parity():
     np.testing.assert_allclose(t_lhs, t_rhs, atol=1e-10)
     #rho parity
     r_lhs = rho_call(*args) - rho_put(*args)
-    r_rhs = T*K*np.exp(-r*T) 
+    r_rhs = T*K*np.exp(-r*T)
     np.testing.assert_allclose(r_lhs, r_rhs, atol=1e-10)
+
+def test_monte_carlo_call():
+    #MC price should land within 3 standard errors of b-s, cases 8 and 9 skipped (degenerate for MC)
+    n = 1_000_000
+    for i in range(7):
+        C, SE = mc_price_call_se(S[i], K[i], T[i], r[i], sigma[i], n, seed=20)
+        exact = bs_price_call(S[i], K[i], T[i], r[i], sigma[i])
+        assert abs(C - exact) < 3*SE
+
+def test_monte_carlo_put():
+    #same check for puts
+    n = 1_000_000
+    for i in range(7):
+        P, SE = mc_price_put_se(S[i], K[i], T[i], r[i], sigma[i], n, seed=20)
+        exact = bs_price_put(S[i], K[i], T[i], r[i], sigma[i])
+        assert abs(P - exact) < 3*SE

@@ -1,6 +1,7 @@
 """symbols: sigma (volatility), S (current asset price), K (exercise price), r (risk free rate), T (time to expiry)"""
 import numpy as np
 from scipy.stats import norm
+import random
 
 def d_1(S, K, T, r, sigma):
     """d_1 how many sd the S lies above K"""
@@ -46,3 +47,34 @@ def rho_call(S, K, T, r, sigma):
 def rho_put(S, K, T, r, sigma): 
     return -K*T*np.exp(-r*T)*norm.cdf(-d_2(S, K, T, r, sigma))
     
+#monte carlo functions
+
+def mc_price_call(S, K, T, r, sigma, n, seed):
+    """Generate Normal val, find S, find max payoff, C ≈ e^(−rT) × average of max(S_T − K, 0), Then compare that with bs_price_call at the same inputs. With 100,000 simulations, they should agree to within a few pence. S_T = S₀ · exp[(r − ½σ²)T + σ√T · Z], where Z ~ N(0, 1)"""
+    rng = np.random.default_rng(seed)  
+    Z = rng.normal(0,1,n)                                   #Generates an array with n elements of z values
+    S_T = S*np.exp((r-0.5*sigma**2)*T+sigma*np.sqrt(T)*Z)   #Producing array of n asset values at expiry
+    payoffs = np.maximum(S_T-K, 0)                          #Producing array of n payoffs, either 0 or payoff
+    payoff_mean = np.mean(payoffs)                          #Mean of payoffs
+    C = np.exp(-r*T)*payoff_mean                            #discounted to today at the risk-free rate
+    return C
+
+def mc_price_call_se(S, K, T, r, sigma, n, seed):
+    """Same simulation as mc_price_call, but also returns the standard error of the estimate. SE = e^(−rT) × sd(payoffs) / √n"""
+    rng = np.random.default_rng(seed)
+    Z = rng.normal(0,1,n)                                   #Generates an array with n elements of z values
+    S_T = S*np.exp((r-0.5*sigma**2)*T+sigma*np.sqrt(T)*Z)   #Producing array of n asset values at expiry
+    payoffs = np.maximum(S_T-K, 0)                          #Producing array of n payoffs, either 0 or payoff
+    C = np.exp(-r*T)*np.mean(payoffs)                       #discounted mean payoff
+    SE = np.exp(-r*T)*np.std(payoffs, ddof=1)/np.sqrt(n)    #discounted sample sd over √n
+    return C, SE
+
+def mc_price_put_se(S, K, T, r, sigma, n, seed):
+    """Monte Carlo put price and its standard error. P ≈ e^(−rT) × average of max(K − S_T, 0)"""
+    rng = np.random.default_rng(seed)
+    Z = rng.normal(0,1,n)                                   #Generates an array with n elements of z values
+    S_T = S*np.exp((r-0.5*sigma**2)*T+sigma*np.sqrt(T)*Z)   #Producing array of n asset values at expiry
+    payoffs = np.maximum(K-S_T, 0)                          #put payoffs, either 0 or K - S_T
+    P = np.exp(-r*T)*np.mean(payoffs)                       #discounted mean payoff
+    SE = np.exp(-r*T)*np.std(payoffs, ddof=1)/np.sqrt(n)    #discounted sample sd over √n
+    return P, SE
