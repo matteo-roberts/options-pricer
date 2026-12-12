@@ -59,8 +59,11 @@ $N'$ is the standard normal probability density function.
 Gamma peaks near the strike, and the peak becomes much taller and narrower as expiry approaches, so at-the-money options close to expiry need very frequent rehedging. Charts and explanations for every Greek are in [`01_greeks.ipynb`](01_greeks.ipynb).
 
 ## Monte Carlo
-
-![20 simulated price paths, over 252 trading days](images/price_paths.png)
+<p align="center">
+  <img src="images/price_paths.png" width="600">
+  <br>
+  <sub>20 simulated price paths over 252 trading days</sub>
+</p>
 
 `mc_price_call_se` and `mc_price_put_se` price the same options by simulation. They draw $n$ terminal prices
 
