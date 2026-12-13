@@ -1,7 +1,10 @@
 """symbols: sigma (volatility), S (current asset price), K (exercise price), r (risk free rate), T (time to expiry)"""
 import numpy as np
 from scipy.stats import norm
+from scipy.optimize import brentq
 import random
+
+pi = np.pi
 
 def d_1(S, K, T, r, sigma):
     """d_1 how many sd the S lies above K"""
@@ -78,3 +81,49 @@ def mc_price_put_se(S, K, T, r, sigma, n, seed):
     P = np.exp(-r*T)*np.mean(payoffs)                       #discounted mean payoff
     SE = np.exp(-r*T)*np.std(payoffs, ddof=1)/np.sqrt(n)    #discounted sample sd over √n
     return P, SE
+
+
+"""def nr_target(C, S, K, T, r, sigma):  
+    nr_target = bs_price_call(S, K, T, r, sigma)-C
+    return nr_target
+    
+def nr_derivative(S, K, T, r, sigma):
+    nr_derivative = vega(S, K, T, r, sigma)
+    return nr_derivative
+
+def implied_vol_call(C, S, K, T, r):
+    sigma_old = 0.1 # first estimate 
+    
+    #newton raphson method
+    sigma_new = sigma_old - nr_target(C, S, K, T, r, sigma_old)/nr_derivative(S, K, T, r, sigma_old)
+    
+    attempts = 0
+    max_attempts = 100
+    
+    while np.abs(sigma_old-sigma_new) > 1e-6 and attempts < max_attempts: 
+        sigma_old = sigma_new
+        sigma_new = sigma_old - nr_target(C, S, K, T, r, sigma_old)/nr_derivative(S, K, T, r, sigma_old)
+        attempts += 1
+    return sigma_new  """
+    
+def implied_vol_call(market_price_call, S, K, T, r):
+    lower_bound = np.maximum(S-K*np.exp(-r*T), 0)           #the lowest a call can pay, from C-P = S - Ke**(-rT)
+    upper_bound = S
+    if market_price_call <= lower_bound or market_price_call >= S:
+        return np.nan
+    call_objective = lambda sigma: bs_price_call(S, K, T, r, sigma) - market_price_call
+    try:
+        return brentq(call_objective, 1e-6, 5.0)
+    except ValueError:
+        return np.nan
+    
+def implied_vol_put(market_price_put, S, K, T, r):
+    lower_bound = np.maximum(K*np.exp(-r*T)-S, 0) 
+    upper_bound = K*np.exp(-r*T)
+    if market_price_put <= lower_bound or market_price_put >= upper_bound:
+        return np.nan
+    put_objective = lambda sigma: bs_price_put(S, K, T, r, sigma) - market_price_put
+    try:
+        return brentq(put_objective, 1e-6, 5.0)
+    except ValueError:
+        return np.nan

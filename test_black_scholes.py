@@ -1,5 +1,5 @@
 import numpy as np
-from black_scholes import d_1, d_2, bs_price_call, bs_price_put, delta_call, delta_put, gamma, vega, theta_call, theta_put, rho_call, rho_put, mc_price_call_se, mc_price_put_se
+from black_scholes import d_1, d_2, bs_price_call, bs_price_put, delta_call, delta_put, gamma, vega, theta_call, theta_put, rho_call, rho_put, mc_price_call_se, mc_price_put_se, implied_vol_call, implied_vol_put
 
 S     = np.array([100, 100, 100, 100,  100, 100, 42,  100,    100   ])
 K     = np.array([100, 110,  90, 100,  100, 100, 40,  100,    100   ])
@@ -151,3 +151,19 @@ def test_monte_carlo_put():
         P, SE = mc_price_put_se(S[i], K[i], T[i], r[i], sigma[i], n, seed=20)
         exact = bs_price_put(S[i], K[i], T[i], r[i], sigma[i])
         assert abs(P - exact) < 3*SE
+    
+def test_implied_vol_call():
+    market_price_call  = bs_price_call(*args)
+    for i in range(len(S)):                     
+        if i == 7: #case 8 skipped: with near-zero σ the price sits on its lower bound, so σ can't be recovered
+            continue
+        imp_call_sigma = implied_vol_call(market_price_call[i], S[i], K[i], T[i], r[i])
+        np.testing.assert_allclose(imp_call_sigma, sigma[i], atol=1e-6)
+        
+def test_implied_vol_put():
+    market_price_put = bs_price_put(*args)
+    for i in range(len(S)):                     
+        if i == 7: #case 8 skipped: with near-zero σ the price sits on its lower bound, so σ can't be recovered
+            continue
+        imp_put_sigma = implied_vol_put(market_price_put[i], S[i], K[i], T[i], r[i])
+        np.testing.assert_allclose(imp_put_sigma, sigma[i], atol=1e-6)
