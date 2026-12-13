@@ -90,8 +90,39 @@ Tests are in `test_black_scholes.py` and run with pytest. They use 9 cases: at, 
 Not yet supported: $\sigma = 0$ or $T = 0$, which divide by zero.
 
 ##Implied Volatility
+## Implied volatility
 
-<a>href="https://people.stat.ucla.edu/nchristo/statistics_c183_c283/statc183c283_implied_volatility.pdf?googsrc=ai-uk" UCLA, Implied Volatilities</a>
+`implied_vol_call` and `implied_vol_put` find the volatility that makes the Black-Scholes price match a market price, using Brent's method (`scipy.optimize.brentq`). Prices outside the no-arbitrage bounds return `NaN`. Round-trip tests price an option with a known $\sigma$ and check that the function recovers it.
+
+I downloaded SPY option chains from Yahoo Finance with `yfinance` (`download_spy_options.py`), saved a dated snapshot to `data/`, and kept quotes with a live bid and ask, strikes within 80–120% of spot, open interest above the 25th percentile, and out-of-the-money options only (puts below spot, calls above). Prices are bid-ask midpoints; $r$ is the 13-week US Treasury bill yield.
+
+<p align="center">
+  <img src="images/iv_skew.png" width="600">
+  <br>
+  <sub>SPY implied volatility against strike for four expiries</sub>
+</p>
+
+Black-Scholes assumes one constant volatility, which would make every line flat. Instead, implied volatility is far higher for low strikes: the market prices crash risk and demand for downside protection that a log-normal model ignores. The skew is steepest for short expiries. My implied volatilities closely match Yahoo's own values for calls, and the 1-month at-the-money value is about 2 points below the VIX, as expected given the skew.
+
+<p align="center">
+  <img src="images/iv_surface.png" width="600">
+  <br>
+  <sub>Implied volatility surface: moneyness against time to expiry</sub>
+</p>
+
+Full analysis in [`03_implied_vol.ipynb`](03_implied_vol.ipynb).
+
+## Limitations
+
+- **American options:** SPY options can be exercised early, while Black-Scholes prices European options. Using only out-of-the-money options reduces, but does not remove, the effect.
+- **Dividends:** SPY pays dividends and the model assumes none, so the forward price is overstated. This is the likely cause of my put-side implied volatilities sitting 1–2 points above Yahoo's.
+- **Data quality:** Yahoo Finance data is unofficial and delayed. Implied volatilities are from a single snapshot and are illustrative.
+- **Interest rate:** a single 13-week Treasury bill yield is used for every expiry, without converting to continuous compounding.
+- **Expiry timing:** time to expiry is measured to midnight on the expiry date, not to the 4pm New York close.
+- **Model scope:** the functions do not handle $\sigma = 0$ or $T = 0$.
+
+
+<a>href="https://people.stat.ucla.edu/nchristo/statistics_c183_c283/statc183c283_implied_volatility.pdf?googsrc=ai-uk" UCLA, Implied Volatilities, one of my sources</a>
 
 
 ## How to run
@@ -101,9 +132,10 @@ python -m venv .venv
 .venv\Scripts\activate        # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 python -m pytest
+python download_spy_options.py
 ```
 
 Open `01_greeks.ipynb` and `02_monte_carlo.ipynb` with the `.venv` kernel to reproduce the charts.
 
 ## Next steps
-- Implied volatility from real SPY option prices
+- Dividend-adjusted forward; binomial pricing for American options
